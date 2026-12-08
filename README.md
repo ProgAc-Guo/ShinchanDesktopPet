@@ -7,17 +7,17 @@ Windows 透明桌宠。打字时小新会敲下对应的键，屏幕上会浮现
 
 ## 下载
 
-[下载 Windows x64 EXE](https://github.com/ProgAc-Guo/ShinchanDesktopPet/releases/latest/download/ShinchanDesktopPet-win-x64.exe)（约 7 MB）。运行需 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
+[下载 Windows x64 EXE](https://github.com/ProgAc-Guo/ShinchanDesktopPet/releases/latest/download/ShinchanDesktopPet-win-x64.exe)（约 6.8 MB）。适用于 Windows 11 和 Windows 10 1903 或更新版本（x64），下载后双击运行，无需另外安装运行库。
 
 ## 构建
 
-在安装了 .NET 8 SDK 的 Windows x64 上，从仓库根目录运行：
+在安装了 .NET 8 SDK 的 Windows x64 上，从仓库根目录运行下方命令。首次构建时，SDK 会按需还原 .NET Framework 4.8 引用程序集。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-运行 `dist/ShinchanDesktopPet.exe` 需要 .NET 8 Desktop Runtime x64。图像和语音内嵌在生成的 EXE 里。
+生成的 `dist/ShinchanDesktopPet.exe` 使用 Windows 内置的 .NET Framework 4.8 或更新版本。图像和语音都内嵌在 EXE 里。
 
 ## 文件
 

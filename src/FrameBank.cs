@@ -1,7 +1,8 @@
 using System.Drawing.Imaging;
 using System.IO.Compression;
 using System.Reflection;
-using System.Text.Json;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
 
 internal sealed class FrameBank : IDisposable
 {
@@ -18,14 +19,16 @@ internal sealed class FrameBank : IDisposable
         resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("Pet.Frames")!;
         archive = new ZipArchive(resource, ZipArchiveMode.Read);
         using var keyStream = archive.GetEntry("keys.json")!.Open();
-        keys = JsonSerializer.Deserialize<Dictionary<string, KeyLocation>>(keyStream)!;
+        var reader = new DataContractJsonSerializer(typeof(Dictionary<string, KeyLocation>),
+            new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
+        keys = (Dictionary<string, KeyLocation>)reader.ReadObject(keyStream);
     }
 
     public (string Code, KeyLocation? Key) FindKey(string code)
     {
         if (code.StartsWith("Numpad", StringComparison.Ordinal))
         {
-            var suffix = code[6..];
+            var suffix = code.Substring(6);
             code = suffix switch
             {
                 "Enter" => "Enter", "Add" or "Equal" => "Equal", "Subtract" => "Minus",
@@ -35,19 +38,20 @@ internal sealed class FrameBank : IDisposable
         }
         if (code == "ControlRight") code = "ControlLeft";
         if (code == "MetaRight") code = "MetaLeft";
-        return (code, keys.GetValueOrDefault(code));
+        return (code, keys.TryGetValue(code, out var key) ? key : null);
     }
 
     public (string Code, KeyLocation? Key) KeyAt(PointF point)
     {
-        foreach (var (code, key) in keys)
+        foreach (var pair in keys)
         {
+            var key = pair.Value;
             int[][] p = key.Polygon;
             if (point.Y < p[0][1] || point.Y > p[2][1]) continue;
             float row = (point.Y - p[0][1]) / (p[2][1] - p[0][1]);
             if (point.X >= p[0][0] + (p[3][0] - p[0][0]) * row &&
                 point.X <= p[1][0] + (p[2][0] - p[1][0]) * row)
-                return (code, key);
+                return (pair.Key, key);
         }
         return ("", null);
     }
@@ -83,5 +87,14 @@ internal sealed class FrameBank : IDisposable
         resource.Dispose();
     }
 
-    public sealed record KeyLocation(int X, int Y, string Label, int[][] Polygon, int PatchX, int PatchY);
+    [DataContract]
+    public sealed class KeyLocation
+    {
+        [DataMember] public int X { get; private set; }
+        [DataMember] public int Y { get; private set; }
+        [DataMember] public string Label { get; private set; } = "";
+        [DataMember] public int[][] Polygon { get; private set; } = [];
+        [DataMember] public int PatchX { get; private set; }
+        [DataMember] public int PatchY { get; private set; }
+    }
 }

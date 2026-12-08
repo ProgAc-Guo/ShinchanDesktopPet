@@ -1,20 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>ShinchanDesktopPet</AssemblyName>
     <ApplicationIcon>../assets/shinchan.ico</ApplicationIcon>
     <Product>蜡笔小新桌宠</Product>
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>false</SelfContained>
     <DebugType>none</DebugType>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
   </PropertyGroup>
   <ItemGroup>
-
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Runtime.Serialization" />
     <EmbeddedResource Include="../assets/frames.zip" LogicalName="Pet.Frames" />
     <EmbeddedResource Include="../assets/voices/enter-*.wav" LogicalName="Pet.Voice.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../assets/voices/exit-*.wav" LogicalName="Pet.Farewell.%(Filename)%(Extension)" />

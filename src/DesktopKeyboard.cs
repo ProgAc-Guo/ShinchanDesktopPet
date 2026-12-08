@@ -39,7 +39,9 @@ internal sealed class DesktopKeyboard
             : vk | 0x10000;
         if ((key.Flags & 1) != 0)
         {
-            return held.Remove(identity, out var down) ? down with { Released = true } : null;
+            if (!held.TryGetValue(identity, out var down)) return null;
+            held.Remove(identity);
+            return down with { Released = true };
         }
         if (held.ContainsKey(identity)) return null;
         bool alt = IsDown(0x12);
@@ -51,7 +53,7 @@ internal sealed class DesktopKeyboard
         var text = SpecialValue(vk);
         if (text is null)
         {
-            Array.Clear(state);
+            Array.Clear(state, 0, state.Length);
             foreach (var modifier in Modifiers) state[modifier] = (byte)(IsDown(modifier) ? 128 : 0);
             foreach (var toggle in Toggles) state[toggle] = (byte)(GetKeyState(toggle) & 1);
             state[vk] |= 128;

@@ -5,12 +5,15 @@ using System.Runtime.InteropServices;
 
 internal static class Program
 {
+    internal static Random AnimationRandom { get; } = new();
+
     [STAThread]
     private static void Main()
     {
         using var instance = new Mutex(true, @"Local\ShinchanTransparentDesktopPet", out bool first);
         if (!first) return;
-        ApplicationConfiguration.Initialize();
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new DesktopPet());
     }
 }
@@ -115,14 +118,14 @@ internal sealed class DesktopPet : Form
 
     private void StartPet()
     {
-        displayedDpi = DeviceDpi;
+        displayedDpi = (int)GetDpiForWindow(Handle);
         Size = ScaledSize();
         var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
         Location = new Point(screen.Right - Width - 20, screen.Bottom - Height - 13);
         keyboard.Enable(Handle);
         started = true;
         Redraw();
-        SetWindowPos(Handle, new nint(-1), 0, 0, 0, 0, 0x0013);
+        SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
         timer.Start();
     }
 
@@ -137,8 +140,8 @@ internal sealed class DesktopPet : Form
         widthAt96Dpi = width;
         var area = Screen.FromRectangle(Bounds).WorkingArea;
         var updated = ScaledSize();
-        Bounds = new Rectangle(Math.Clamp(Right - updated.Width, area.Left, Math.Max(area.Left, area.Right - updated.Width)),
-            Math.Clamp(Bottom - updated.Height, area.Top, Math.Max(area.Top, area.Bottom - updated.Height)),
+        Bounds = new Rectangle(Math.Max(area.Left, Math.Min(Right - updated.Width, area.Right - updated.Width)),
+            Math.Max(area.Top, Math.Min(Bottom - updated.Height, area.Bottom - updated.Height)),
             updated.Width, updated.Height);
         previousFrame = "";
         Redraw();
@@ -168,7 +171,7 @@ internal sealed class DesktopPet : Form
 
     protected override void WndProc(ref Message message)
     {
-        if (message.Msg == 0x21) { message.Result = 3; return; } // WM_MOUSEACTIVATE: keep the typing app focused.
+        if (message.Msg == 0x21) { message.Result = new IntPtr(3); return; } // WM_MOUSEACTIVATE: keep the typing app focused.
         if (message.Msg == DesktopKeyboard.InputMessage && keyboard.Enabled)
         {
             var key = keyboard.Read(message.LParam);
@@ -188,7 +191,8 @@ internal sealed class DesktopPet : Form
         var key = frames.FindKey(code);
         var point = key.Key is { } spot ? new Point(spot.X, spot.Y) : new Point(260, 335);
         if (bubbles.Count >= 32) bubbles.RemoveAt(0);
-        bubbles.Add(new Bubble(Labels.GetValueOrDefault(value, value), point, now, Random.Shared.Next(4)));
+        var label = Labels.TryGetValue(value, out var shortLabel) ? shortLabel : value;
+        bubbles.Add(new Bubble(label, point, now, Program.AnimationRandom.Next(BubbleColors.Length)));
         presses[identity] = new PressedKey(key.Code, key.Key, point,
             code is "Enter" or "NumpadEnter" || value == "Enter", now, physicalKey);
         pendingAfter = -1;
@@ -214,12 +218,12 @@ internal sealed class DesktopPet : Form
         if (presses.Count == 0) return;
         if (presses.ContainsKey(MouseKey) && GetAsyncKeyState(1) >= 0) Release(MouseKey);
         long now = clock.ElapsedMilliseconds;
-        foreach (var (identity, key) in presses.Where(pair => pair.Value is
+        foreach (var press in presses.Where(pair => pair.Value is
                  { ReleasedAt: null, PhysicalKey: > 0 } button && now - button.StartedAt >= 145 &&
                  GetAsyncKeyState(button.PhysicalKey) >= 0).ToArray())
         {
-            keyboard.Forget(identity);
-            Release(identity);
+            keyboard.Forget(press.Key);
+            Release(press.Key);
         }
     }
 
@@ -289,11 +293,14 @@ internal sealed class DesktopPet : Form
     private void PaintBubble(Graphics graphics, Bubble bubble, long now)
     {
         float t = (now - bubble.StartedAt) / 940f;
-        float eased = 1 - MathF.Pow(1 - t, 3);
+        float remaining = 1 - t;
+        float eased = 1 - remaining * remaining * remaining;
         float alpha = Math.Min(1, t * 17) * Math.Min(1, (1 - t) * 3.4f);
         float width = bubble.Text.Length == 1 ? 47 : Math.Max(62, bubble.Text.Length * 13 + 17);
         float scale = Math.Min(1, .66f + t * 4);
-        float x = Math.Clamp(bubble.Origin.X + (bubble.Origin.X < 260 ? -1 : 1) * 37 * eased, width/2+3, SourceWidth-width/2-3);
+        float margin = width / 2 + 3;
+        float drift = (bubble.Origin.X < 260 ? -1 : 1) * 37 * eased;
+        float x = Math.Max(margin, Math.Min(bubble.Origin.X + drift, SourceWidth - margin));
         float y = bubble.Origin.Y - 15 - 124 * eased;
         var area = new RectangleF(x-width*scale/2, y-21*scale, width*scale, 42*scale);
         using var shape = RoundRectangle(area, 11 * scale);
@@ -369,11 +376,12 @@ internal sealed class DesktopPet : Form
         public bool Finished(long now) => ReboundAt is long rebound && now - rebound >= 95;
         public float Depth(long now)
         {
-            if (ReboundAt is long rebound && now >= rebound) return Math.Clamp(1 - (now - rebound) / 95f, 0, 1);
-            return Math.Clamp((now - StartedAt) / 58f, 0, 1);
+            if (ReboundAt is long rebound && now >= rebound) return Math.Max(0, 1 - (now - rebound) / 95f);
+            return Math.Min(1, (now - StartedAt) / 58f);
         }
     }
 
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint hwnd, nint insertAfter,
         int x, int y, int width, int height, uint flags);

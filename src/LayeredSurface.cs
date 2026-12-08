@@ -27,7 +27,7 @@ internal sealed class LayeredSurface : IDisposable
         var size = new NativePoint(width, height);
         var blend = new BlendFunction(0, 0, 255, 1);
         if (!UpdateLayeredWindow(window, 0, ref point, ref size, dc, ref origin, 0, ref blend, 2))
-            throw new System.ComponentModel.Win32Exception(Marshal.GetLastPInvokeError());
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
     }
 
     private void Create(Size size)

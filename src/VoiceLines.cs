@@ -1,6 +1,5 @@
 using System.Media;
 using System.Reflection;
-using System.Buffers.Binary;
 
 internal sealed class VoiceLines : IDisposable
 {
@@ -24,7 +23,7 @@ internal sealed class VoiceLines : IDisposable
         var assembly = Assembly.GetExecutingAssembly();
         return assembly.GetManifestResourceNames()
             .Where(name => name.StartsWith(prefix, StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
+            .OrderBy(name => name, StringComparer.Ordinal)
             .Select(name =>
             {
                 using var resource = assembly.GetManifestResourceStream(name)!;
@@ -44,9 +43,9 @@ internal sealed class VoiceLines : IDisposable
     public int PlayFarewell()
     {
         if (farewells.Length == 0) return 0;
-        var clip = farewells[Random.Shared.Next(farewells.Length)];
+        var clip = farewells[Program.AnimationRandom.Next(farewells.Length)];
         if (!TryPlay(clip)) return 0;
-        int bytesPerSecond = BinaryPrimitives.ReadInt32LittleEndian(clip.AsSpan(28, 4));
+        int bytesPerSecond = BitConverter.ToInt32(clip, 28);
         return (int)Math.Ceiling((clip.Length - 44) * 1000.0 / bytesPerSecond) + 100;
     }
 
@@ -94,7 +93,11 @@ internal sealed class ShuffleBag(int count)
         if (next == order.Length)
         {
             order = Enumerable.Range(0, count).ToArray();
-            Random.Shared.Shuffle(order);
+            for (int i = order.Length - 1; i > 0; i--)
+            {
+                int swap = Program.AnimationRandom.Next(i + 1);
+                (order[i], order[swap]) = (order[swap], order[i]);
+            }
             if (count > 1 && order[0] == last) (order[0], order[1]) = (order[1], order[0]);
             next = 0;
         }
