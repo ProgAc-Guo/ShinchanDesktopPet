@@ -5,6 +5,10 @@ Windows 透明桌宠。打字时小新会敲下对应的键，屏幕上会浮现
 - 鼠标左键按住角色可拖动。
 - 右键菜单只有「桌宠大小」和「退出」。大小可选小、中、大。
 
+## 下载
+
+[下载 Windows x64 EXE](https://github.com/ProgAc-Guo/ShinchanDesktopPet/releases/latest/download/ShinchanDesktopPet-win-x64.exe)（约 7 MB）。运行需 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。
+
 ## 构建
 
 在安装了 .NET 8 SDK 的 Windows x64 上，从仓库根目录运行：
